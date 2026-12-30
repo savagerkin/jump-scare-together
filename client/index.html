@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; media-src blob: http: https:"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nightshift</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><div><span class="eyebrow">A LITTLE SHARED DREAD</span><h1>Nightshift<span>↗</span></h1><p>Same scare. Same moment. Different desktops.</p></div><div id="status" class="badge">OFFLINE</div></header>
+<div class="grid"><div class="left-column"><section class="card"><details id="connectionPanel" open><summary>Connection &amp; lobby</summary><span class="eyebrow">01 / THE CONNECTION</span><h2>Find your people.</h2>
+<label>Your name<input id="name" maxlength="32" placeholder="Night owl"></label>
+<button id="host">Host lobby on this computer <span>→</span></button>
+<p class="muted small">No terminal needed. Friends can join over the same LAN or a private VPN. Keep this app open while hosting.</p>
+<label>Friend’s invite code<textarea id="invite" rows="2" maxlength="2048" placeholder="Paste the full NS1… invite"></textarea></label>
+<button id="joinInvite" class="secondary">Join by invite</button>
+<details class="advanced"><summary>Cloud server / advanced settings</summary>
+<label>Host port · 0 chooses an available port<input id="hostPort" type="number" min="0" max="65535" value="3000"></label>
+<label>Lobby server<input id="url" value="http://localhost:3000" placeholder="https://your-server.onrender.com"></label><button id="connect" class="secondary">Connect to server</button>
+<label>Short lobby code on that server<input id="code" maxlength="6" placeholder="Leave blank to create"></label>
+<button id="join" class="secondary">Create / join on server</button></details><button id="leave" class="quiet">Leave lobby</button>
+<div class="divider"></div><span class="eyebrow">IN THE ROOM</span><h2 id="lobby">No lobby yet</h2><ul id="players"></ul></details>
+<div id="hostingPanel" hidden><p id="hostingStatus" class="small muted"></p><button id="stopHosting" class="danger">Stop hosting · disconnect everyone</button></div>
+<div id="sharing" hidden><button id="copyInvite" class="secondary">Copy invite for friends</button><p id="shareSummary" class="muted small"></p>
+<details class="advanced"><summary>Invite address &amp; code</summary>
+<label>Network address<select id="shareNetwork"></select></label>
+<label>Address friends can reach<input id="shareAddress" placeholder="http://your-LAN-or-VPN-IP:3000"></label>
+<p class="muted small">For internet play from home, choose your VPN address or use a forwarded public address. An invite code does not bypass your router or firewall.</p>
+<label>Full invite<textarea id="shareInvite" rows="3" readonly></textarea></label></details></div></section>
+<section class="card editor-card"><span class="eyebrow">YOUR CLIP / LIVE PREVIEW</span><h2>Get the edges right.</h2>
+<div id="previewStage" class="preview-stage checker"><canvas id="editorCanvas" width="960" height="540" aria-label="Live green-screen effect preview"></canvas><span id="previewEmpty">Your effect appears here</span></div>
+<video id="editorVideo" preload="auto" muted playsinline loop></video>
+<label>Add your MP4<input id="file" type="file" accept=".mp4,video/mp4"></label>
+<p class="muted small">Preview locally, even before joining. Up to 15 seconds and 50 MB. Previews are muted.</p>
+<button id="upload" class="secondary" disabled>Upload to lobby library</button><p id="uploadStatus" class="small muted" role="status">Choose an MP4 to begin.</p>
+<label>Preview a server clip<select id="previewClip"><option value="">No server clips yet</option></select></label>
+<div class="row"><button id="previewPlay" class="secondary" disabled>Play preview</button><label class="consent"><input id="showOriginal" type="checkbox"><span>Show original</span></label></div>
+<label>Scrub clip <input id="previewSeek" type="range" min="0" max="1000" value="0" disabled><output id="previewTime">0.0 / 0.0 s</output></label>
+<label>Preview background<select id="previewBackground"><option value="checker">Transparency grid</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<p class="muted small">Adjust the effect controls on the right to see changes immediately. Your preview stays local; Save settings applies your changes to the lobby.</p>
+</section></div><section class="card"><span class="eyebrow">02 / THE RULES</span><h2>Make the wait worse.</h2><p class="muted">The host sets the pace. Everyone enables playback.</p>
+<label>1 in X chance each second<input id="chance" type="number" min="1" max="1000000" value="9000"></label><p class="muted small" id="odds">9000 means an average wait of 2.5 hours, with no deadline.</p>
+<label>Session clip<select id="clips"><option value="*">Random from library</option></select></label><p class="muted small">Upload your MP4 on the left. Everyone’s library updates automatically.</p>
+<div class="divider"></div><span class="eyebrow">DESKTOP EFFECT</span>
+<label class="consent"><input id="keyEnabled" type="checkbox" checked><span>Remove green-screen background</span></label>
+<div class="row"><label>Key color<input id="keyColor" type="color" value="#00ff00"></label><label>Color tolerance<input id="threshold" type="number" min="0" max="442" value="100"></label></div>
+<div class="row"><label>Edge softness<input id="softness" type="number" min="1" max="200" value="80"></label><label>Green spill removal %<input id="spill" type="number" min="0" max="100" value="70"></label></div>
+<label>Effect width · % of screen<input id="width" type="range" min="10" max="100" value="40"><output id="widthValue">40%</output></label>
+<div class="row"><label>Horizontal position · %<input id="x" type="number" min="0" max="100" value="50"></label><label>Vertical position · %<input id="y" type="number" min="0" max="100" value="65"></label></div>
+<p class="muted small">See changes in the live preview. Position is the center of the clip; screen edges can crop it. Save settings when you’re happy with the effect.</p>
+<button id="save" class="secondary" disabled>Save settings</button>
+<div class="divider"></div><label class="consent"><input id="armed" type="checkbox" disabled><span>I’m ready for video and sound over my other apps.</span></label>
+<label>Local volume <input id="volume" type="range" min="0" max="70" value="35"></label>
+<div class="row"><button id="start" disabled>Start session</button><button id="preview" class="secondary" disabled>Trigger together</button></div><button id="stop" class="danger">Stop session</button>
+</section></div><footer><span id="notice" role="status">Enter your name, then host a lobby or paste a friend’s invite.</span><kbd>Ctrl / Cmd + Shift + Esc</kbd><span>disables your playback</span></footer>
+</main><script src="chroma.js"></script><script src="editor-preview.js"></script><script src="renderer.js"></script></body></html>

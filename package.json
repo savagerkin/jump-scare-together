@@ -1,0 +1,36 @@
+{
+  "name": "nightshift",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Opt-in synchronized desktop jumpscare lobbies",
+  "main": "client/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server/index.cjs",
+    "test": "node --test test/*.test.cjs",
+    "test:electron": "electron test/electron-smoke.cjs",
+    "dist": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "compression": "store",
+    "appId": "dev.nightshift.app",
+    "productName": "Nightshift",
+    "files": [
+      "client/**/*",
+      "server/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "../jump-scare-together-builds"
+    }
+  }
+}

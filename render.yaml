@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: jump-scare-together
+    rootDir: .
+    branch: main
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.cjs
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
