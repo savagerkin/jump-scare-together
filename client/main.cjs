@@ -4,9 +4,10 @@ const { io } = require('socket.io-client');
 const { validSettings } = require('./settings.cjs');
 const { serverOrigin, makeInvite, parseInvite } = require('./invites.cjs');
 const { LocalHost, networkOrigins } = require('../server/local-host.cjs');
+const { defaultServer } = require('./connection-defaults.cjs');
 let control, overlay, socket, origin, armed = false, offset = 0, bestRtt = Infinity, playTimer, hideTimer, clockTimer, prepared;
 let uploadToken, library = [];
-let localHost, currentState = null, hostBusy = false;
+let localHost, currentState = null, hostBusy = false, connecting = false;
 function send(channel, data) { if (control && !control.isDestroyed()) control.webContents.send(channel, data); }
 function hide() {
   clearTimeout(playTimer); clearTimeout(hideTimer); prepared = undefined;
@@ -16,18 +17,19 @@ function disarm() { armed = false; hide(); socket?.emit('armed', false); send('a
 function disconnect() {
   disarm(); clearInterval(clockTimer);
   socket?.removeAllListeners(); socket?.disconnect(); socket = undefined;
-  uploadToken = undefined; library = []; currentState = null; send('state', null);
+  uploadToken = undefined; library = []; currentState = null; connecting = false; send('state', null);
+  send('connection', { status: 'disconnected' });
 }
-function waitForConnection() {
+function waitForConnection(timeout = 95000) {
   const pending = socket;
   if (pending?.connected) return Promise.resolve();
   if (!pending) return Promise.reject(Error('No server connection.'));
   return new Promise((resolve, reject) => {
-    const cleanup = () => { clearTimeout(timer); pending.off('connect', ready); pending.off('connect_error', failed); };
+    const cleanup = () => { clearTimeout(timer); pending.off('connect', ready); pending.off('connect_error', failed); pending.off('disconnect', failed); };
     const ready = () => { cleanup(); resolve(); };
-    const failed = () => { cleanup(); reject(Error('Could not reach the server. Check that the host is online and the invite address is reachable.')); };
-    const timer = setTimeout(failed, 6500);
-    pending.once('connect', ready); pending.once('connect_error', failed);
+    const failed = () => { cleanup(); reject(Error('Could not reach the server. It may still be waking up; try again, or check the invite address.')); };
+    const timer = setTimeout(failed, timeout);
+    pending.once('connect', ready); pending.once('connect_error', failed); pending.once('disconnect', failed);
   });
 }
 const preferences = { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false };
@@ -68,6 +70,17 @@ app.on('before-quit', event => {
 });
 async function handleCommand(event, action, data) {
   if (event.sender !== control?.webContents) return { error: 'Invalid sender.' };
+  if (action === 'connection-defaults') return { server: defaultServer() };
+  if (action === 'connect-default') {
+    if (socket || localHost.status().active) return { ok: true };
+    return handleCommand(event, 'connect', { url: defaultServer() });
+  }
+  if (action === 'create-online') {
+    if (!data || typeof data.name !== 'string' || !data.name.trim() || data.name.length > 32) return { error: 'Enter your name first (1–32 characters).' };
+    const connected = await ensureOnlineConnection(event);
+    if (connected.error) return connected;
+    return handleCommand(event, 'join', { name: data.name, code: '' });
+  }
   if (action === 'hosting-status') return localHost.status();
   if (action === 'host-lobby') {
     if (hostBusy) return { error: 'Hosting is already starting. Please wait.' };
@@ -97,9 +110,14 @@ async function handleCommand(event, action, data) {
     try {
       const invite = parseInvite(data?.invite);
       if (!data || typeof data.name !== 'string' || !data.name.trim() || data.name.length > 32) throw Error('Enter your name first (1–32 characters).');
-      const connected = await handleCommand(event, 'connect', { url: invite.server });
-      if (connected.error) return connected;
-      await waitForConnection();
+      if (invite.server === defaultServer()) {
+        const connected = await ensureOnlineConnection(event);
+        if (connected.error) return connected;
+      } else {
+        const connected = await handleCommand(event, 'connect', { url: invite.server });
+        if (connected.error) return connected;
+        await waitForConnection();
+      }
       return await handleCommand(event, 'join', { name: data.name, code: invite.code });
     } catch (error) { return { error: error.message }; }
   }
@@ -123,10 +141,12 @@ async function handleCommand(event, action, data) {
     const hosted = localHost.status();
     if (hosted.active && url.origin !== `http://127.0.0.1:${hosted.port}`) return { error: 'Stop hosting before connecting to another server.' };
     disconnect(); origin = url.origin; bestRtt = Infinity; offset = 0;
-    socket = io(origin, { reconnection: false, timeout: 5000, transports: ['websocket'] });
-    socket.on('connect', () => { syncClock(); clockTimer = setInterval(syncClock, 10000); send('notice', 'Connected. Create or join a lobby.'); });
-    socket.on('connect_error', e => send('notice', `Connection failed: ${e.message}`));
-    socket.on('disconnect', () => { disarm(); clearInterval(clockTimer); currentState = null; send('state', null); send('notice', 'Disconnected. Reconnect and join again.'); });
+    connecting = true; send('connection', { status: 'connecting', server: origin });
+    send('notice', 'Connecting to the server… the first connection may take a minute.');
+    socket = io(origin, { reconnection: false, timeout: 90000, transports: ['websocket'] });
+    socket.on('connect', () => { connecting = false; syncClock(); clockTimer = setInterval(syncClock, 10000); send('connection', { status: 'connected', server: origin }); send('notice', 'Connected. Enter your name, then create a lobby or join by invite.'); });
+    socket.on('connect_error', e => { connecting = false; send('connection', { status: 'error', server: origin }); send('notice', `Connection failed: ${e.message}. Try creating a lobby again.`); });
+    socket.on('disconnect', () => { connecting = false; disarm(); clearInterval(clockTimer); currentState = null; send('state', null); send('connection', { status: 'disconnected' }); send('notice', 'Disconnected. Create a lobby or join by invite to reconnect.'); });
     socket.on('state', state => { library = state.clips; currentState = { ...state, self: socket.id }; send('state', currentState); });
     socket.on('upload-access', token => { uploadToken = token; });
     socket.on('library', clips => { library = clips; send('library', clips); });
@@ -175,6 +195,18 @@ async function handleCommand(event, action, data) {
   if (action === 'stop') { socket.emit('stop'); hide(); return { ok: true }; }
   if (action === 'join') disarm();
   return new Promise(resolve => socket.timeout(5000).emit(action, data, (error, response) => resolve(error ? { error: 'Server did not respond.' } : response)));
+}
+async function ensureOnlineConnection(event) {
+  if (localHost.status().active) return { error: 'Stop local hosting before creating or joining an online lobby.' };
+  try {
+    const target = defaultServer();
+    if (origin !== target || !socket || (!socket.connected && !connecting)) {
+      const result = await handleCommand(event, 'connect', { url: target });
+      if (result.error) return result;
+    }
+    await waitForConnection();
+    return { ok: true };
+  } catch (error) { return { error: error.message }; }
 }
 ipcMain.handle('command', handleCommand);
 ipcMain.on('overlay', (event, data) => {

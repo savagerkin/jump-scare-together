@@ -2,15 +2,21 @@
 
 An editable Electron prototype for opt-in, synchronized MP4 jumpscares over desktop apps. Plain JavaScript, Electron, Node.js and Socket.IO; no frontend build step.
 
-## Host directly from the app
+## Default online lobbies
 
-Open the Windows app, enter your name, and click **Host lobby on this computer**. It starts the included server and creates your lobby automatically. Click **Copy invite for friends**; friends paste the complete `NS1.…` code into **Friend’s invite code** and click **Join by invite**. Neither side needs a terminal or a separate Node.js installation when using the portable app.
+The app automatically connects to https://jump-scare-together.onrender.com when opened. Enter your name and click **Create online lobby**, then **Copy invite for friends**. Friends enter their names, paste the full invite and click **Join by invite**. No manual server setup is needed in the app. A cold first connection can take about a minute; the app waits up to 90 seconds and shows connection status. Creating a lobby retries after a failed connection.
+
+Local hosting and custom server addresses remain under **Local hosting / custom server**. Developers can set `NIGHTSHIFT_SERVER_URL` to override the default origin; the desktop smoke test uses this to avoid contacting the live server.
+
+## Optional local hosting
+
+Open the Windows app, enter your name, and click **Host on this computer instead**. It starts the included server and creates your lobby automatically. Click **Copy invite for friends**; friends paste the complete `NS1.…` code into **Friend’s invite code** and click **Join by invite**. Neither side needs a terminal or a separate Node.js installation when using the portable app.
 
 The host computer must remain online with the app open. **Stop hosting** or closing the app disconnects everyone on that embedded server. Uploaded clips are saved in the app's user-data folder under `hosted-clips` and survive restarting the app. Lobby settings and codes do not persist.
 
 On the same LAN, use the offered LAN address. Across the internet, choose a reachable private VPN address or forward the host port; the app does not set up router forwarding or a VPN automatically. Windows may ask whether to allow network access. Expand **Invite address & code** to choose a network adapter or enter a custom address. The full invite includes that address and the short lobby code; it is not a global lookup service and cannot make an unreachable address reachable.
 
-See [HOSTING.md](HOSTING.md) for private VPN and free cloud hosting options. A cloud service lets everyone join through its public address without keeping a desktop host online. `render.yaml` is included for deployment; no cloud service has been provisioned.
+See [HOSTING.md](HOSTING.md) for private VPN and free cloud hosting options. A cloud service lets everyone join through its public address without keeping a desktop host online. `render.yaml` describes the Render deployment used by the default online connection.
 
 ## Run from source
 
@@ -22,7 +28,7 @@ npm start
 ```
 
 1. Use your own short MP4 files: H.264 video / AAC audio, at most 15 seconds and 50 MB each. No media is bundled. Choose a file inside the app to preview it locally, then upload after creating a lobby.
-2. Enter your name and choose **Host lobby on this computer**.
+2. Enter your name and choose **Create online lobby**, or use local hosting under advanced settings.
 3. Run another client and join with the copied full invite. For a test on the same computer, set the invite address to `http://127.0.0.1:PORT`, using the actual host port. Host port `0` chooses an available port if the default `3000` is busy.
 4. Every player checks the playback consent box. Local volume defaults to 35% and is capped at 70%; this does not change system volume.
 5. The host sets **1 in X chance each second**, selects a clip, and adjusts the desktop effect, then saves settings and starts the session. The default `9000` means a 1/9000 chance each second, averaging 9000 seconds (2.5 hours) of eligible waiting. There is no maximum wait: it could happen on the first second or take much longer. **Trigger together** bypasses the random wait for an immediate preparation cycle, then resumes random rolls.
@@ -62,7 +68,7 @@ $env:HOST = '0.0.0.0'
 npm run server
 ```
 
-The app's **Cloud server / advanced settings** section retains manual server connection and six-character lobby codes. Connect to the server origin, leave the short code empty to create a lobby, or enter an existing short code to join. Share the generated full invite so friends do not have to type the server address separately. Standalone uploads live in `clips/` next to the server source; this is separate from the desktop app's hosted library.
+The app's **Local hosting / custom server** section retains manual server connection and six-character lobby codes. Connect to the server origin, leave the short code empty to create a lobby, or enter an existing short code to join. Share the generated full invite so friends do not have to type the server address separately. Standalone uploads live in `clips/` next to the server source; this is separate from the desktop app's hosted library.
 
 This prototype has no accounts, persistent lobbies, or Internet-facing abuse controls. Run it with trusted participants on a private network. Upload access is tied to a live host connection; lobby codes remain invitations rather than account authentication. The server exposes files in `clips/` to connected network users. Do not put private material there. Uploaded files remain on disk across server restarts, although lobby settings do not.
 

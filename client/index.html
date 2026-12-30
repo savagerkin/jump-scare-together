@@ -4,13 +4,15 @@
 <header><div><span class="eyebrow">A LITTLE SHARED DREAD</span><h1>Nightshift<span>↗</span></h1><p>Same scare. Same moment. Different desktops.</p></div><div id="status" class="badge">OFFLINE</div></header>
 <div class="grid"><div class="left-column"><section class="card"><details id="connectionPanel" open><summary>Connection &amp; lobby</summary><span class="eyebrow">01 / THE CONNECTION</span><h2>Find your people.</h2>
 <label>Your name<input id="name" maxlength="32" placeholder="Night owl"></label>
-<button id="host">Host lobby on this computer <span>→</span></button>
-<p class="muted small">No terminal needed. Friends can join over the same LAN or a private VPN. Keep this app open while hosting.</p>
+<button id="createOnline">Create online lobby <span>→</span></button>
+<p class="muted small">Connects to our online server automatically. Create a lobby and share its invite—no server address needed.</p>
 <label>Friend’s invite code<textarea id="invite" rows="2" maxlength="2048" placeholder="Paste the full NS1… invite"></textarea></label>
 <button id="joinInvite" class="secondary">Join by invite</button>
-<details class="advanced"><summary>Cloud server / advanced settings</summary>
+<details class="advanced"><summary>Local hosting / custom server</summary>
+<button id="host" class="secondary">Host on this computer instead</button>
+<p class="muted small">Local hosting requires LAN or VPN access. Keep the host app open.</p>
 <label>Host port · 0 chooses an available port<input id="hostPort" type="number" min="0" max="65535" value="3000"></label>
-<label>Lobby server<input id="url" value="http://localhost:3000" placeholder="https://your-server.onrender.com"></label><button id="connect" class="secondary">Connect to server</button>
+<label>Lobby server<input id="url" value="https://jump-scare-together.onrender.com" placeholder="https://your-server.onrender.com"></label><button id="connect" class="secondary">Connect to server</button>
 <label>Short lobby code on that server<input id="code" maxlength="6" placeholder="Leave blank to create"></label>
 <button id="join" class="secondary">Create / join on server</button></details><button id="leave" class="quiet">Leave lobby</button>
 <div class="divider"></div><span class="eyebrow">IN THE ROOM</span><h2 id="lobby">No lobby yet</h2><ul id="players"></ul></details>
@@ -46,5 +48,5 @@
 <div class="divider"></div><label class="consent"><input id="armed" type="checkbox" disabled><span>I’m ready for video and sound over my other apps.</span></label>
 <label>Local volume <input id="volume" type="range" min="0" max="70" value="35"></label>
 <div class="row"><button id="start" disabled>Start session</button><button id="preview" class="secondary" disabled>Trigger together</button></div><button id="stop" class="danger">Stop session</button>
-</section></div><footer><span id="notice" role="status">Enter your name, then host a lobby or paste a friend’s invite.</span><kbd>Ctrl / Cmd + Shift + Esc</kbd><span>disables your playback</span></footer>
+</section></div><footer><span id="notice" role="status">Connecting to the online server… enter your name to create a lobby or join by invite.</span><kbd>Ctrl / Cmd + Shift + Esc</kbd><span>disables your playback</span></footer>
 </main><script src="chroma.js"></script><script src="editor-preview.js"></script><script src="renderer.js"></script></body></html>

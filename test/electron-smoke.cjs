@@ -10,7 +10,11 @@ const dir = mkdtempSync(path.join(os.tmpdir(), 'nightshift-smoke-'));
 const profile = path.join(dir, 'profile'); mkdirSync(profile);
 app.setPath('userData', profile);
 const server = createLobbyServer({ clipsDir: dir });
-require('../client/main.cjs');
+const serverReady = new Promise(resolve => server.http.listen(0, '127.0.0.1', () => {
+  process.env.NIGHTSHIFT_SERVER_URL = 'http://127.0.0.1:' + server.http.address().port;
+  require('../client/main.cjs');
+  resolve();
+}));
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function waitFor(fn) {
   for (let i = 0; i < 80; i++) { const result = await fn(); if (result) return result; await delay(100); }
@@ -21,14 +25,17 @@ app.whenReady().then(async () => {
   let guest, cloudHost;
   let run;
   try {
-    await new Promise(resolve => server.http.listen(0, '127.0.0.1', resolve));
+    await serverReady;
     const window = await waitFor(() => BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/index.html') && !w.webContents.isLoading()));
     run = script => window.webContents.executeJavaScript(script);
     assert.equal(await run('document.title'), 'Nightshift');
     const url = `http://127.0.0.1:${server.http.address().port}`;
-    await run(`nightshift.command('connect', {url: ${JSON.stringify(url)}})`);
-    await waitFor(() => run("document.querySelector('#notice').textContent.includes('Connected.')"));
-    assert.equal((await run("nightshift.command('join', {name:'Smoke tester',code:''})")).ok, true);
+    await waitFor(() => run("document.querySelector('#status').textContent === 'ONLINE'"));
+    assert.equal(await run("document.querySelector('#url').value"), url);
+    await run("document.querySelector('#createOnline').click()");
+    await waitFor(() => run("document.querySelector('#notice').textContent.includes('Enter your name first')"));
+    assert.equal(await run("document.querySelector('#lobby').textContent"), 'No lobby yet');
+    await run("document.querySelector('#name').value = 'Smoke tester'; document.querySelector('#createOnline').click()");
     await waitFor(() => run("document.querySelector('#lobby').textContent.startsWith('Lobby ')"));
     assert.equal(await run("document.querySelectorAll('#players li').length"), 1);
     await run("nightshift.command('arm', true)");
@@ -126,8 +133,14 @@ app.whenReady().then(async () => {
     await run(`document.querySelector('#invite').value = ${JSON.stringify(cloudInvite)}; document.querySelector('#joinInvite').click()`);
     await waitFor(() => run(`document.querySelector('#lobby').textContent === ${JSON.stringify(`Lobby ${cloud.code}`)} && document.querySelectorAll('#players li').length === 2`));
     assert.equal((await run("nightshift.command('hosting-status')")).active, false);
+    await run("nightshift.command('disconnect')");
+    await waitFor(() => run("document.querySelector('#status').textContent === 'OFFLINE'"));
+    await run("document.querySelector('#createOnline').click()");
+    await waitFor(() => run("document.querySelector('#lobby').textContent.startsWith('Lobby ') && document.querySelectorAll('#players li').length === 1"));
+    const retriedInvite = await run("nightshift.command('get-invite')");
+    assert.equal(new URL(parseInvite(retriedInvite.invite).server).port, new URL(url).port);
     console.log('Hosting smoke passed: in-app server, invite creation, friend join, upload to hosted storage, clean stop and joining another server by invite.');
-    console.log('Electron smoke passed: window, IPC, connection, lobby, consent, missing-media validation and leave.');
+    console.log('Electron smoke passed: automatic default connection, one-click online lobby, name validation, IPC, consent and invite joining.');
   } catch (error) { console.error(error); exitCode = 1; }
   finally {
     guest?.disconnect(); cloudHost?.disconnect();

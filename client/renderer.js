@@ -2,7 +2,10 @@ const $ = id => document.getElementById(id);
 let state = null, knownLibrary = [], savedSignature = '', draftDirty = false;
 let localFile = null, localDuration = null, localUploaded = false, blobUrl, uploadBusy = false, previewKind = '', sourceRequest = 0;
 let hosting = { active: false }, networkBusy = false, shareRequest = 0, shareLobby = '';
+let connection = { status: 'disconnected' };
+function connectionLabel() { return connection.status === 'connected' ? 'ONLINE' : connection.status === 'connecting' ? 'CONNECTING' : 'OFFLINE'; }
 function updateHostingControls() {
+  $('createOnline').disabled = networkBusy || hosting.active;
   $('host').disabled = networkBusy || hosting.active;
   $('joinInvite').disabled = networkBusy || hosting.active;
   $('connect').disabled = networkBusy || hosting.active;
@@ -25,6 +28,7 @@ async function updateInvite(reset = false) {
   $('shareSummary').textContent = `Lobby ${result.room} · ${result.address}`;
 }
 async function networkAction(action, data) {
+  if (networkBusy) return;
   networkBusy = true; updateHostingControls();
   try { return await command(action, data); }
   finally { networkBusy = false; updateHostingControls(); }
@@ -117,8 +121,9 @@ $('clips').onchange = () => {
   draftDirty = true;
   if ($('clips').value !== '*') { $('previewClip').value = $('clips').value; previewServerClip($('clips').value); }
 };
-$('connect').onclick = () => command('connect', { url: $('url').value.trim() });
-$('join').onclick = () => command('join', { name: $('name').value, code: $('code').value });
+$('connect').onclick = () => networkAction('connect', { url: $('url').value.trim() });
+$('createOnline').onclick = () => networkAction('create-online', { name: $('name').value });
+$('join').onclick = () => networkAction('join', { name: $('name').value, code: $('code').value });
 $('host').onclick = () => networkAction('host-lobby', { name: $('name').value, port: Number($('hostPort').value) });
 $('stopHosting').onclick = () => networkAction('stop-hosting');
 $('joinInvite').onclick = () => networkAction('join-invite', { name: $('name').value, invite: $('invite').value.trim() });
@@ -145,6 +150,7 @@ $('volume').oninput = () => command('volume', Number($('volume').value) / 100);
 nightshift.on('notice', message => { $('notice').textContent = message; });
 nightshift.on('armed', value => { $('armed').checked = value; });
 nightshift.on('library', refreshLibrary);
+nightshift.on('connection', info => { connection = info; if (!state) $('status').textContent = connectionLabel(); });
 nightshift.on('hosting', info => { hosting = info; updateHostingControls(); if (state) updateInvite(true); });
 nightshift.on('state', next => {
   const lobbyChanged = state?.code !== next?.code;
@@ -154,7 +160,7 @@ nightshift.on('state', next => {
   if (lobbyKey !== shareLobby) { shareLobby = lobbyKey; updateInvite(true); }
   if (state && lobbyChanged) $('connectionPanel').open = false;
   if (!state) $('connectionPanel').open = true;
-  $('status').textContent = state ? (state.running ? 'SESSION LIVE' : 'IN LOBBY') : 'OFFLINE';
+  $('status').textContent = state ? (state.running ? 'SESSION LIVE' : 'IN LOBBY') : connectionLabel();
   $('lobby').textContent = state ? `Lobby ${state.code}` : 'No lobby yet';
   $('armed').disabled = !state;
   if (!state) $('armed').checked = false;
@@ -178,4 +184,11 @@ nightshift.on('state', next => {
   $('armed').checked = state.players.find(p => p.id === state.self)?.armed === true;
 });
 window.addEventListener('beforeunload', () => { if (blobUrl) URL.revokeObjectURL(blobUrl); });
-command('hosting-status').then(info => { if (info && !info.error) { hosting = info; updateHostingControls(); } });
+async function bootstrapConnection() {
+  const info = await command('hosting-status');
+  if (info && !info.error) { hosting = info; updateHostingControls(); }
+  const defaults = await command('connection-defaults');
+  if (defaults?.server) $('url').value = defaults.server;
+  await command('connect-default');
+}
+bootstrapConnection();

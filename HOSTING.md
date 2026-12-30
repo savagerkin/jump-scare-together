@@ -1,8 +1,14 @@
 # Host without a terminal
 
+## Default online service
+
+Nightshift now connects to https://jump-scare-together.onrender.com automatically. Enter your name, click **Create online lobby**, then **Copy invite for friends**. Friends paste the full invite into **Join by invite**. The first connection may take about a minute if the service is waking up; the app displays its status and waits for the connection. Creating a lobby retries after a connection failure.
+
+The options below remain available under **Local hosting / custom server**.
+
 ## On the same network
 
-1. Open Nightshift, enter your name, and click **Host lobby on this computer**.
+1. Open Nightshift, enter your name, and click **Host on this computer instead**.
 2. Click **Copy invite for friends**. Friends paste the full `NS1.…` invite and click **Join by invite**.
 3. If you have several adapters, expand **Invite address & code** and select the address on your shared LAN. If Windows requests network access, allow it for the network you intend to use.
 4. Upload your MP4, adjust its preview, save settings, and have everyone enable playback.
@@ -29,12 +35,12 @@ Render offers free Node.js web services. They sleep after 15 minutes without inb
    - Bind address: `HOST=0.0.0.0`
    - Health check: `/health`
 3. Deploy the service and copy its `https://…onrender.com` address.
-4. In Nightshift, enter your name, expand **Cloud server / advanced settings**, enter that address and click **Connect to server**. Leave the short code empty and click **Create / join on server**.
+4. In Nightshift, enter your name, expand **Local hosting / custom server**, enter that address and click **Connect to server**. Leave the short code empty and click **Create / join on server**.
 5. Upload clips, then **Copy invite for friends**. Friends only paste the full invite; they do not need a VPN or to enter the server address separately.
 
 Render reads its deployment definition from `render.yaml`. [Blueprint reference](https://render.com/docs/blueprint-spec)
 
-The deployment file has been supplied, but no Render account or deployed service has been created. This remains a prototype for trusted participants, with public clip URLs and no accounts. Persistent clip storage would require an additional storage service or suitable persistent hosting.
+The default Render service is deployed; this configuration can also be used to deploy your own service. This remains a prototype for trusted participants, with public clip URLs and no accounts. Persistent clip storage would require an additional storage service or suitable persistent hosting.
 
 ## What the invite does
 
